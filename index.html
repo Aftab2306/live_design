@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="gu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Screen Share & Design Collaboration</title>
+    <!-- Stable PeerJS Library -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #fff;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: #1e293b;
+            padding: 20px;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.3);
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 16px;
+            color: #38bdf8;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 6px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        label {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        input,
+        select {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-whatsapp {
+            background: #25D366;
+            color: #fff;
+        }
+
+        .btn-whatsapp:hover {
+            background: #1eb855;
+        }
+
+        .btn-call {
+            background: #16a34a;
+        }
+
+        .btn-call:hover {
+            background: #15803d;
+        }
+
+        .status-box {
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            font-size: 12px;
+            color: #38bdf8;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+            position: relative;
+        }
+
+        .preview-box {
+            flex: 1;
+            background: #ffffff;
+            color: #1e293b;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .video-container {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            display: flex;
+            gap: 12px;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .video-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .video-card label {
+            font-size: 11px;
+            color: #38bdf8;
+        }
+
+        video {
+            width: 150px;
+            height: 110px;
+            background: #000;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid #475569;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>📡 કનેક્શન સેટઅપ</h2>
+
+        <div class="status-box" id="status">
+            સ્થિતિ: કનેક્શન શરૂ થઈ રહ્યું છે...
+        </div>
+
+        <div class="input-group">
+            <label>કસ્ટમરનો ફોન નંબર (દેશના કોડ સાથે):</label>
+            <input type="text" id="target-phone" placeholder="ઉદા. 919876543210">
+        </div>
+
+        <button class="btn-whatsapp" onclick="sendWhatsAppInvite()">1. WhatsApp લિંક મોકલો</button>
+        <button class="btn-call" onclick="startScreenShareAndCall()">2. સ્ક્રીન શેરિંગ શરૂ કરો</button>
+
+        <h2>🎨 લાઈવ ડિઝાઇન એડિટર</h2>
+        <p style="font-size: 11px; color: #94a3b8;">અહીં જે બદલશો તે કસ્ટમરને તેના મોબાઈલ પર લાઈવ દેખાશે:</p>
+
+        <div class="input-group">
+            <label>ડિઝાઇન હેડિંગ:</label>
+            <input type="text" id="text-input" value="તમારું સ્વાગત છે!" oninput="updateDesign()">
+        </div>
+
+        <div class="input-group">
+            <label>બેકગ્રાઉન્ડ કલર:</label>
+            <input type="color" id="bg-color" value="#ffffff" onchange="updateDesign()">
+        </div>
+
+        <div class="input-group">
+            <label>ટેક્સ્ટ કલર:</label>
+            <input type="color" id="text-color" value="#1e293b" onchange="updateDesign()">
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="preview-box" id="preview-card">
+            <h1 id="live-heading" style="font-size: 36px; margin-bottom: 10px;">તમારું સ્વાગત છે!</h1>
+            <p id="live-subtext" style="font-size: 16px; color: #64748b;">કસ્ટમર તેમના ફોન પર આ ડિઝાઇન લાઈવ જોઈ રહ્યા છે.</p>
+        </div>
+
+        <div class="video-container">
+            <div class="video-card">
+                <label>તમારી કમ્પ્યુટર સ્ક્રીન</label>
+                <video id="local-video" autoplay muted></video>
+            </div>
+            <div class="video-card">
+                <label>કસ્ટમર (Live Video)</label>
+                <video id="remote-video" autoplay></video>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       let peer;
+        let myId;
+        let customerPeerId = null; // કસ્ટમરનો આઈડી સેવ કરવા માટે
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomId = urlParams.get('room');
+
+        if (roomId) {
+            // --- કસ્ટમર માટેનું લોજિક (મોબાઈલ) ---
+            myId = "customer-" + Math.floor(Math.random() * 89999 + 10000);
+            initPeer(myId, true, roomId);
+            document.getElementById('status').innerText = "તમે કસ્ટમર તરીકે જોડાયા છો. કનેક્ટ થઈ રહ્યું છે...";
+        } else {
+            // --- ડિઝાઇનર માટેનું લોજિક (કમ્પ્યુટર) ---
+            myId = "designer-" + Math.floor(Math.random() * 89999 + 10000);
+            initPeer(myId, false, null);
+        }
+
+        function initPeer(id, isCustomer, targetRoom) {
+            peer = new Peer(id, { debug: 2 });
+
+            peer.on('open', (assignedId) => {
+                document.getElementById('status').innerText = "✅ કનેક્શન સફળ: " + assignedId;
+
+                if (isCustomer) {
+                    // કસ્ટમર ડિઝાઇનર સાથે ડેટા કનેક્શન જોડીને પોતાનો ID મોકલશે
+                    const conn = peer.connect(targetRoom);
+                    conn.on('open', () => {
+                        conn.send({ type: 'JOIN', customerId: assignedId });
+                    });
+                }
+            });
+
+            // જો ડિઝાઇનર હશો, તો કસ્ટમર તરફથી કનેક્શન આવશે
+            peer.on('connection', (conn) => {
+                conn.on('data', (data) => {
+                    if (data.type === 'JOIN') {
+                        customerPeerId = data.customerId;
+                        document.getElementById('status').innerText = "🟢 કસ્ટમર જોડાઈ ગયા છે! હવે સ્ક્રીન શેર કરો.";
+                    }
+                });
+            });
+
+            // કૉલ રિસીવ કરવા માટે (વિડિયો/ઓડિયો)
+            peer.on('call', async (call) => {
+                try {
+                    const userStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }).catch(() => null);
+                    call.answer(userStream || new MediaStream());
+
+                    call.on('stream', (remoteStream) => {
+                        document.getElementById('remote-video').srcObject = remoteStream;
+                    });
+                } catch (e) {
+                    console.error("Media Error:", e);
+                }
+            });
+        }
+
+        // WhatsApp માં ડાયરેક્ટ રૂમ લિંક મોકલવાનું ફંકશન
+        function sendWhatsAppInvite() {
+            let phone = document.getElementById('target-phone').value.trim();
+            if (!phone) {
+                alert("કૃપા કરીને કસ્ટમરનો ફોન નંબર એન્ટર કરો!");
+                return;
+            }
+
+            let currentUrl = window.location.href.split('?')[0];
+            let joinUrl = `${currentUrl}?room=${myId}`;
+            let message = encodeURIComponent(`નમસ્તે, લાઈવ સ્ક્રીન શેરિંગ અને ડિઝાઈન જોવા માટે આ લિંક પર ક્લિક કરો: ${joinUrl}`);
+
+            window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
+        }
+
+        // --- ૧૦૦% સાચું અને કમ્પ્લીટ સ્ક્રીન શેરિંગ ફંકશન ---
+        async function startScreenShareAndCall() {
+            if (!customerPeerId) {
+                alert("હજી સુધી કોઈ કસ્ટમર જોડાયા નથી અથવા લિંક પર ક્લિક કર્યું નથી!");
+                return;
+            }
+
+            try {
+                // ૧. કમ્પ્યુટર સ્ક્રીન સ્ટ્રીમ મેળવો
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { cursor: "always" },
+                    audio: true
+                });
+
+                // ૨. ડિઝાઇનર માઇક સ્ટ્રીમ મેળવો
+                const micStream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+
+                // ૩. બંને સ્ટ્રીમને ભેગી કરો
+                const tracks = [...screenStream.getVideoTracks()];
+                if (micStream) {
+                    tracks.push(...micStream.getAudioTracks());
+                }
+                if (screenStream.getAudioTracks().length > 0) {
+                    tracks.push(...screenStream.getAudioTracks());
+                }
+
+                const combinedStream = new MediaStream(tracks);
+
+                // લોકલ પ્રીવ્યુમાં તમારી સ્ક્રીન બતાવો
+                document.getElementById('local-video').srcObject = combinedStream;
+
+                // ૪. કસ્ટમરના Peer ID પર કૉલ કરો અને સ્ક્રીન મોકલો
+                const call = peer.call(customerPeerId, combinedStream);
+
+                if (call) {
+                    call.on('stream', (remoteStream) => {
+                        document.getElementById('remote-video').srcObject = remoteStream;
+                    });
+                }
+
+                document.getElementById('status').innerText = "🟢 લાઈવ સ્ક્રીન શેરિંગ સફળતાપૂર્વક ચાલુ છે!";
+
+                // જો કસ્ટમર સ્ક્રીન શેર અટકાવે (Stop Sharing પર ક્લિક કરે)
+                screenStream.getVideoTracks()[0].onended = () => {
+                    document.getElementById('status').innerText = "🔴 સ્ક્રીન શેરિંગ બંધ કરવામાં આવ્યું છે.";
+                };
+
+            } catch (err) {
+                console.error("Screen Share Error:", err);
+                alert("સ્ક્રીન શેર કરવાની પરમિશન આપી નથી અથવા કોઈ ટેકનિકલ ભૂલ આવી છે.");
+            }
+        }
+
+        function updateDesign() {
+            const text = document.getElementById('text-input').value;
+            const bgColor = document.getElementById('bg-color').value;
+            const textColor = document.getElementById('text-color').value;
+
+            const card = document.getElementById('preview-card');
+            const heading = document.getElementById('live-heading');
+
+            heading.innerText = text;
+            card.style.backgroundColor = bgColor;
+            card.style.color = textColor;
+        }
+    </script>
+</body>
+
+</html>
